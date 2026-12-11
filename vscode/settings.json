@@ -1,0 +1,46 @@
+{
+  "editor.accessibilitySupport": "off",
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true,
+  "editor.minimap.enabled": false,
+  "editor.tabSize": 2,
+
+  "explorer.compactFolders": false,
+  "explorer.confirmDelete": false,
+  "explorer.confirmDragAndDrop": false,
+  "explorer.sortOrder": "type",
+
+  "extensions.ignoreRecommendations": true,
+
+  "files.autoSave": "off",
+
+  "javascript.updateImportsOnFileMove.enabled": "always",
+
+  "prettier.printWidth": 120,
+
+  "[python]": {
+    "editor.defaultFormatter": "ms-python.black-formatter",
+  },
+
+  "terminal.integrated.defaultProfile.windows": "PowerShell",
+
+  "window.commandCenter": false,
+  "window.menuBarVisibility": "compact",
+  "workbench.startupEditor": "none",
+  "workbench.layoutControl.enabled": false,
+  "workbench.statusBar.visible": false,
+  "workbench.editor.showTabs": "multiple",
+  "workbench.sideBar.location": "right",
+  "terminal.integrated.enableMultiLinePasteWarning": "never",
+  "workbench.colorTheme": "GitHub Dark Default",
+  "redhat.telemetry.enabled": false,
+  "workbench.editorAssociations": {
+    "*.csv": "default",
+  },
+  "python.analysis.typeCheckingMode": "basic",
+  "workbench.secondarySideBar.defaultVisibility": "hidden",
+  "codesnap.showWindowControls": false,
+  "codesnap.shutterAction": "copy",
+  "codesnap.target": "window",
+  "terminal.integrated.initialHint": false,
+}

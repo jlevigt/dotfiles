@@ -12,3 +12,4 @@ authorized_keys
 id_rsa*
 id_ed25519*
 !*.example
+installed_software.txt

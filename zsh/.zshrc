@@ -15,3 +15,8 @@ source ~/.functions 2>/dev/null || true
 if command -v mise >/dev/null 2>&1; then
   eval "$(mise activate zsh)"
 fi
+
+# Added by flyctl installer
+export FLYCTL_INSTALL="$HOME/.fly"
+export PATH="$FLYCTL_INSTALL/bin:$PATH"
+export PATH="$HOME/.bun/bin:$PATH"

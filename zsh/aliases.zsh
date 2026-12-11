@@ -2,6 +2,9 @@
 alias ..='cd ..'
 alias ...='cd ../..'
 alias ....='cd ../../..'
+alias proj='cd ~/projects'
+alias docs='cd ~/docs'
+alias dot='cd ~/dotfiles'
 
 # Git
 alias g='git'
@@ -13,7 +16,10 @@ alias gc='git commit'
 alias gca='git commit --amend'
 
 # Tools
+alias ls='LC_ALL=C.UTF-8 ls --color=auto'
 alias l='ls -lah'
+alias la='ls -la'
+alias sort-apps='gsettings set org.gnome.shell app-picker-layout "[]"'
 
 # Handle bat/batcat (Debian/Ubuntu)
 if command -v batcat >/dev/null 2>&1; then
