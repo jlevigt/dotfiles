@@ -22,3 +22,19 @@ log_warn() {
 log_error() {
   echo -e "${RED}[ERROR]${NC} $1"
 }
+
+is_wsl() {
+  [ -n "${WSL_DISTRO_NAME:-}" ] || grep -qiE "(microsoft|wsl)" /proc/version 2>/dev/null
+}
+
+is_debian_family() {
+  command -v apt-get >/dev/null 2>&1 && command -v dpkg >/dev/null 2>&1
+}
+
+normalize_arch() {
+  case "$(uname -m)" in
+    x86_64|amd64) echo "amd64" ;;
+    aarch64|arm64) echo "arm64" ;;
+    *) uname -m ;;
+  esac
+}

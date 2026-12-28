@@ -4,19 +4,16 @@ ZSH_THEME="robbyrussell"
 
 plugins=(git docker fzf zoxide zsh-autosuggestions zsh-syntax-highlighting)
 
-source $ZSH/oh-my-zsh.sh
+source "$ZSH/oh-my-zsh.sh"
 
-# Environment, Aliases, Functions
-source ~/.env 2>/dev/null || true
+# Aliases & Functions (~/.zshenv handles universal PATH & env vars)
 source ~/.aliases 2>/dev/null || true
 source ~/.functions 2>/dev/null || true
 
-# Mise
+# Mise interactive hook
 if command -v mise >/dev/null 2>&1; then
   eval "$(mise activate zsh)"
 fi
 
-# Added by flyctl installer
-export FLYCTL_INSTALL="$HOME/.fly"
-export PATH="$FLYCTL_INSTALL/bin:$PATH"
-export PATH="$HOME/.bun/bin:$PATH"
+# Machine-local interactive overrides (not managed by dotfiles)
+[ -f "$HOME/.zshrc.local" ] && source "$HOME/.zshrc.local"

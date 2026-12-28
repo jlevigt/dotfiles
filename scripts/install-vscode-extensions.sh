@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-source "$(dirname "${BASH_SOURCE[0]}")/utils.sh"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/utils.sh"
 
-EXTENSIONS_FILE="$(dirname "${BASH_SOURCE[0]}")/../vscode/extensions.txt"
+EXTENSIONS_FILE="$SCRIPT_DIR/../vscode/extensions.txt"
+
+if is_wsl; then
+  log_info "WSL2 detected: skipping Linux VS Code extensions (run windows/bootstrap.ps1 on the Windows host instead)."
+  exit 0
+fi
 
 if ! command -v code >/dev/null 2>&1; then
   log_info "VS Code ('code') not found. Skipping extension installation."

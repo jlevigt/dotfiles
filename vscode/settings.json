@@ -4,26 +4,18 @@
   "editor.formatOnSave": true,
   "editor.minimap.enabled": false,
   "editor.tabSize": 2,
-
   "explorer.compactFolders": false,
   "explorer.confirmDelete": false,
   "explorer.confirmDragAndDrop": false,
   "explorer.sortOrder": "type",
-
-  "extensions.ignoreRecommendations": true,
-
+  "extensions.ignoreRecommendations": false,
   "files.autoSave": "off",
-
   "javascript.updateImportsOnFileMove.enabled": "always",
-
   "prettier.printWidth": 120,
-
   "[python]": {
     "editor.defaultFormatter": "ms-python.black-formatter",
   },
-
   "terminal.integrated.defaultProfile.windows": "PowerShell",
-
   "window.commandCenter": false,
   "window.menuBarVisibility": "compact",
   "workbench.startupEditor": "none",
@@ -43,4 +35,15 @@
   "codesnap.shutterAction": "copy",
   "codesnap.target": "window",
   "terminal.integrated.initialHint": false,
+  "json.schemaDownload.trustedDomains": {
+    "https://schemastore.azurewebsites.net/": true,
+    "https://raw.githubusercontent.com/microsoft/vscode/": true,
+    "https://raw.githubusercontent.com/devcontainers/spec/": true,
+    "https://www.schemastore.org/": true,
+    "https://json.schemastore.org/": true,
+    "https://spec.openapis.org/": true,
+    "https://json-schema.org/": true,
+    "https://developer.microsoft.com/json-schemas/": true,
+    "https://biomejs.dev": true,
+  },
 }

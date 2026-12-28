@@ -1,15 +1,29 @@
-# Ignore local/machine-specific files
+# Local / machine-specific files
 .env
-.DS_Store
+.env.*
+*.local
+.dotfiles-backup/
 *.log
 tmp/
+
+# OS & editor artifacts (Linux / macOS / Windows)
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Tooling caches & local environments
 node_modules/
 .venv/
 .direnv/
 .tool-versions
+
+# Secrets & SSH keys
 known_hosts
 authorized_keys
 id_rsa*
 id_ed25519*
+*.pem
+*.key
+
+# Allow example templates
 !*.example
-installed_software.txt

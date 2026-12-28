@@ -1,133 +1,152 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DOTFILES_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+source "$SCRIPT_DIR/utils.sh"
+
+export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$HOME/.bun/bin:$HOME/.fly/bin:$PATH"
+
 echo "🔍 Running environment health check..."
 
-# 1. Check shell
-if [[ "$SHELL" != *"zsh"* ]]; then
-  echo "❌ Zsh is not your default shell (currently $SHELL)."
+if is_wsl; then
+  echo "ℹ️  Environment: WSL2 (${WSL_DISTRO_NAME:-Linux})"
+else
+  echo "ℹ️  Environment: Native Linux"
+fi
+
+if is_debian_family; then
+  echo "ℹ️  Package Manager: APT (Debian/Ubuntu-family)"
+else
+  echo "ℹ️  Package Manager: Non-Debian Linux (user-space portable mode)"
+fi
+
+# 1. Shell
+if [[ "${SHELL:-}" != *"zsh"* ]]; then
+  echo "⚠️  Zsh is not your default shell (currently ${SHELL:-unknown})."
 else
   echo "✅ Zsh is the default shell."
 fi
 
-# 2. Check mise
-if command -v mise >/dev/null 2>&1; then
-  echo "✅ mise is installed."
-else
-  echo "❌ mise is not in your PATH."
-fi
-
-# Check mise symlink
-MISE_CONFIG="$HOME/.config/mise/config.toml"
-if [ -L "$MISE_CONFIG" ]; then
-  echo "✅ mise config is properly symlinked: $(readlink -f "$MISE_CONFIG")."
-else
-  echo "⚠️ mise config ($MISE_CONFIG) is not a symlink to dotfiles."
-fi
-
-# 3. Check Oh My Zsh
+# 2. Oh My Zsh & Plugins
 if [ -d "$HOME/.oh-my-zsh" ]; then
   echo "✅ Oh My Zsh is installed."
 else
   echo "❌ Oh My Zsh directory not found."
 fi
 
-# 4. Check Zsh Plugins
-ZSH_CUSTOM=${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}
-plugins=("zsh-autosuggestions" "zsh-syntax-highlighting" "zoxide")
-
-for plugin in "${plugins[@]}"; do
+ZSH_CUSTOM="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}"
+for plugin in zsh-autosuggestions zsh-syntax-highlighting zoxide; do
   if [ -d "$ZSH_CUSTOM/plugins/$plugin" ]; then
-    echo "✅ Plugin $plugin is installed."
+    echo "✅ Zsh plugin '$plugin' is installed."
   else
-    echo "❌ Plugin $plugin is missing."
+    echo "❌ Zsh plugin '$plugin' is missing."
   fi
 done
 
-# 5. Check Editor Configuration
-GIT_EDITOR="$(git config --get core.editor || true)"
-if [[ "$GIT_EDITOR" == *"code"* ]]; then
-  echo "✅ Git editor is configured to VS Code ($GIT_EDITOR)."
-else
-  echo "⚠️ Git editor is not set to VS Code (currently: $GIT_EDITOR)."
-fi
+# 3. Managed Config Sync Check (copy-based, no symlinks)
+check_managed_file() {
+  local rel_src="$1"
+  local dest="$2"
+  local src="$DOTFILES_DIR/$rel_src"
 
-# 6. Check VS Code Native vs Snap & Settings Symlink
-if command -v code >/dev/null 2>&1; then
-  RAW_PATH="$(command -v code)"
-  RESOLVED_PATH="$(readlink -f "$RAW_PATH")"
-  if [[ "$RAW_PATH" == *"/snap/"* ]] || [[ "$RESOLVED_PATH" == *"/snap"* ]]; then
-    echo "⚠️ VS Code is installed via Snap ($RAW_PATH). Native APT is recommended."
+  if [ -L "$dest" ]; then
+    echo "⚠️  $dest is still a symlink (run 'bash scripts/deploy-configs.sh' to migrate to managed copy)."
+  elif [ ! -f "$dest" ]; then
+    echo "❌ $dest is missing (expected from $rel_src)."
+  elif ! cmp -s "$src" "$dest"; then
+    echo "⚠️  $dest differs from $rel_src (run 'bash scripts/deploy-configs.sh --diff' to inspect)."
   else
-    echo "✅ VS Code is installed natively ($RAW_PATH)."
+    echo "✅ Managed config in sync: $dest"
   fi
-else
-  echo "❌ VS Code ('code') is not installed."
+}
+
+check_managed_file "zsh/.zshenv" "$HOME/.zshenv"
+check_managed_file "zsh/.zshrc" "$HOME/.zshrc"
+check_managed_file "zsh/aliases.zsh" "$HOME/.aliases"
+check_managed_file "zsh/functions.zsh" "$HOME/.functions"
+check_managed_file "git/.gitconfig" "$HOME/.gitconfig"
+check_managed_file "mise.toml" "$HOME/.config/mise/config.toml"
+
+if ! is_wsl; then
+  check_managed_file "xdg/user-dirs.dirs" "$HOME/.config/user-dirs.dirs"
+  check_managed_file "vscode/settings.json" "$HOME/.config/Code/User/settings.json"
 fi
 
-VSCODE_SETTINGS="$HOME/.config/Code/User/settings.json"
-if [ -L "$VSCODE_SETTINGS" ]; then
-  echo "✅ VS Code settings are properly symlinked: $(readlink -f "$VSCODE_SETTINGS")."
-else
-  echo "⚠️ VS Code settings ($VSCODE_SETTINGS) are not symlinked to dotfiles."
+if [ -e "$HOME/.env" ]; then
+  echo "⚠️  ~/.env exists in HOME and may collide with dotenv loaders."
 fi
 
-# 7. Check Docker
+# 4. mise & Base Runtimes
+if command -v mise >/dev/null 2>&1; then
+  MISE_VER="$(cd /tmp && mise --version 2>/dev/null || echo "installed")"
+  echo "✅ mise is installed ($MISE_VER)."
+else
+  echo "❌ mise is not in PATH."
+fi
+
+for tool in node bun uv; do
+  if command -v "$tool" >/dev/null 2>&1; then
+    echo "✅ Base runtime '$tool' is available ($(command -v "$tool"))."
+  else
+    echo "⚠️  Base runtime '$tool' is not in PATH (run 'mise install')."
+  fi
+done
+
+# 5. Core CLI Utilities
+for cli in git gh rg fzf jq; do
+  if command -v "$cli" >/dev/null 2>&1; then
+    echo "✅ Core CLI '$cli' is installed."
+  else
+    echo "❌ Core CLI '$cli' is missing."
+  fi
+done
+
+if command -v bat >/dev/null 2>&1 || command -v batcat >/dev/null 2>&1; then
+  echo "✅ Core CLI 'bat' is installed."
+else
+  echo "❌ Core CLI 'bat' (or 'batcat') is missing."
+fi
+
+if command -v fd >/dev/null 2>&1 || command -v fdfind >/dev/null 2>&1; then
+  echo "✅ Core CLI 'fd' is installed."
+else
+  echo "❌ Core CLI 'fd' (or 'fdfind') is missing."
+fi
+
+# 6. Docker
 if command -v docker >/dev/null 2>&1; then
   echo "✅ Docker is installed ($(docker --version))."
   if id -nG "$USER" | grep -qw "docker"; then
     echo "✅ User $USER belongs to the docker group."
   else
-    echo "⚠️ User $USER is not in the docker group."
+    echo "⚠️  User $USER is not in the docker group."
   fi
 else
   echo "❌ Docker is not installed."
 fi
 
-# 8. Check GitHub CLI
-if command -v gh >/dev/null 2>&1; then
-  echo "✅ GitHub CLI is installed ($(gh --version | head -n1))."
-else
-  echo "❌ GitHub CLI ('gh') is not installed."
+if is_wsl; then
+  if [ "$(ps -p 1 -o comm= 2>/dev/null || true)" = "systemd" ]; then
+    echo "✅ WSL2 systemd is active (PID 1)."
+  else
+    echo "⚠️  WSL2 systemd is not PID 1; native docker-ce requires systemd=true in /etc/wsl.conf."
+  fi
 fi
 
-# 9. Check Embedded Development Tools
-if command -v arm-none-eabi-gcc >/dev/null 2>&1; then
-  echo "✅ ARM GCC toolchain is installed ($(arm-none-eabi-gcc --version | head -n1))."
-else
-  echo "❌ ARM GCC toolchain is missing."
-fi
-
-if command -v pio >/dev/null 2>&1; then
-  echo "✅ PlatformIO is installed ($(pio --version))."
-else
-  echo "⚠️ PlatformIO ('pio') is not found in PATH."
-fi
-
-# 10. Check Antigravity CLI (agy)
-if command -v agy >/dev/null 2>&1; then
-  echo "✅ Antigravity CLI (agy) is installed ($(agy --version 2>&1 | head -n1))."
-else
-  echo "⚠️ Antigravity CLI ('agy') is not found in PATH."
-fi
-
-# 11. Check Cloud & Messaging CLI Tools
-if command -v oci >/dev/null 2>&1; then
-  echo "✅ OCI CLI is installed ($(oci --version 2>&1 | head -n1))."
-else
-  echo "⚠️ OCI CLI ('oci') is not found in PATH."
-fi
-
-if command -v flyctl >/dev/null 2>&1 || [ -x "$HOME/.fly/bin/flyctl" ]; then
-  echo "✅ flyctl is installed ($("$HOME/.fly/bin/flyctl" version 2>&1 | head -n1))."
-else
-  echo "⚠️ flyctl is not installed."
-fi
-
-if command -v cloudamqp >/dev/null 2>&1; then
-  echo "✅ cloudamqp CLI is installed ($(cloudamqp --version 2>&1 | head -n1))."
-else
-  echo "⚠️ cloudamqp CLI is not found in PATH."
+# 7. VS Code (Native Linux only; managed on Windows host for WSL2)
+if ! is_wsl; then
+  if command -v code >/dev/null 2>&1; then
+    RAW_PATH="$(command -v code)"
+    RESOLVED_PATH="$(readlink -f "$RAW_PATH" 2>/dev/null || echo "$RAW_PATH")"
+    if [[ "$RAW_PATH" == *"/snap/"* ]] || [[ "$RESOLVED_PATH" == *"/snap"* ]]; then
+      echo "⚠️  VS Code is installed via Snap ($RAW_PATH). Native vendor repo is recommended."
+    else
+      echo "✅ VS Code is installed natively ($RAW_PATH)."
+    fi
+  else
+    echo "❌ VS Code ('code') is not installed."
+  fi
 fi
 
 echo "Done."
